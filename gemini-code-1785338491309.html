@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tuition Tracker - টিউশন ট্র্যাকার</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #f4f7f6;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .input-box {
+            display: flex;
+            flex-direction: column;
+        }
+        .input-box label {
+            font-size: 14px;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        .input-box input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        button.btn-add {
+            background-color: #27ae60;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            transition: 0.3s;
+        }
+        button.btn-add:hover {
+            background-color: #219150;
+        }
+        .summary {
+            margin: 20px 0;
+            padding: 15px;
+            background: #eef9f1;
+            border-left: 5px solid #27ae60;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        .btn-delete {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-delete:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📚 টিউশন ট্র্যাকার (Tuition Log)</h2>
+
+    <!-- Input Form -->
+    <div class="form-group">
+        <div class="input-box">
+            <label>তারিখ:</label>
+            <input type="date" id="date">
+        </div>
+        <div class="input-box">
+            <label>আসার সময়:</label>
+            <input type="time" id="startTime">
+        </div>
+        <div class="input-box">
+            <label>যাওয়ার সময়:</label>
+            <input type="time" id="endTime">
+        </div>
+        <div class="input-box">
+            <label>বিষয় / নোট:</label>
+            <input type="text" id="subject" placeholder="যেমন: গণিত">
+        </div>
+    </div>
+    <button class="btn-add" onclick="addLog()">নতুন এন্ট্রি যোগ করুন</button>
+
+    <!-- Summary -->
+    <div class="summary">
+        <span>মোট ক্লাসের সংখ্যা: <span id="totalDays">0</span> দিন</span>
+        <span>মোট সময়: <span id="totalHours">0</span> ঘণ্টা</span>
+    </div>
+
+    <!-- Data Table -->
+    <table>
+        <thead>
+            <tr>
+                <th>তারিখ</th>
+                <th>সময় (ইন - আউট)</th>
+                <th>মোট সময়</th>
+                <th>বিষয়</th>
+                <th>অ্যাকশন</th>
+            </tr>
+        </thead>
+        <tbody id="logTable">
+            <!-- Data will load here -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // আজকের তারিখ ডিফল্ট হিসেবে সেট করা
+    document.getElementById('date').valueAsDate = new Date();
+
+    // অ্যাপ লোড হওয়ার সময় ডাটা নিয়ে আসা
+    document.addEventListener("DOMContentLoaded", loadLogs);
+
+    function addLog() {
+        const date = document.getElementById('date').value;
+        const startTime = document.getElementById('startTime').value;
+        const endTime = document.getElementById('endTime').value;
+        const subject = document.getElementById('subject').value || 'উল্লেখ নেই';
+
+        if (!date || !startTime || !endTime) {
+            alert("সবগুলো তথ্য সঠিকভাবে পূরণ করুন!");
+            return;
+        }
+
+        // সময় হিসাব করা (Minutes)
+        const start = new Date(`1970-01-01T${startTime}:00`);
+        const end = new Date(`1970-01-01T${endTime}:00`);
+        let diffMinutes = (end - start) / (1000 * 60);
+
+        if (diffMinutes <= 0) {
+            alert("যাওয়ার সময় অবশ্যই আসার সময়ের পরে হতে হবে!");
+            return;
+        }
+
+        const hours = Math.floor(diffMinutes / 60);
+        const minutes = diffMinutes % 60;
+        const durationText = `${hours > 0 ? hours + ' ঘণ্টা ' : ''}${minutes} মিনিট`;
+
+        const log = {
+            id: Date.now(),
+            date,
+            timeRange: `${format12Hour(startTime)} - ${format12Hour(endTime)}`,
+            durationText,
+            durationMinutes: diffMinutes,
+            subject
+        };
+
+        let logs = JSON.parse(localStorage.getItem('tuitionLogs')) || [];
+        logs.push(log);
+        localStorage.setItem('tuitionLogs', JSON.stringify(logs));
+
+        // রিসেট ইনপুট
+        document.getElementById('startTime').value = '';
+        document.getElementById('endTime').value = '';
+        document.getElementById('subject').value = '';
+
+        loadLogs();
+    }
+
+    function loadLogs() {
+        const logs = JSON.parse(localStorage.getItem('tuitionLogs')) || [];
+        const tableBody = document.getElementById('logTable');
+        tableBody.innerHTML = '';
+
+        let totalMinutes = 0;
+
+        logs.forEach(log => {
+            totalMinutes += log.durationMinutes;
+            const row = `
+                <tr>
+                    <td>${log.date}</td>
+                    <td>${log.timeRange}</td>
+                    <td>${log.durationText}</td>
+                    <td>${log.subject}</td>
+                    <td><button class="btn-delete" onclick="deleteLog(${log.id})">মুছুন</button></td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+
+        // সামারি আপডেট
+        document.getElementById('totalDays').innerText = logs.length;
+        const totalHrs = (totalMinutes / 60).toFixed(1);
+        document.getElementById('totalHours').innerText = totalHrs;
+    }
+
+    function deleteLog(id) {
+        let logs = JSON.parse(localStorage.getItem('tuitionLogs')) || [];
+        logs = logs.filter(log => log.id !== id);
+        localStorage.setItem('tuitionLogs', JSON.stringify(logs));
+        loadLogs();
+    }
+
+    // 24 Hour থেকে 12 Hour সময় ফরম্যাট করা
+    function format12Hour(timeString) {
+        const [hour, minute] = timeString.split(':');
+        const H = parseInt(hour, 10);
+        const ampm = H >= 12 ? 'PM' : 'AM';
+        const h = H % 12 || 12;
+        return `${h}:${minute} ${ampm}`;
+    }
+</script>
+
+</body>
+</html>
